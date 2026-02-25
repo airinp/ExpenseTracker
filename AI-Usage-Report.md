@@ -12,13 +12,6 @@ This document answers:
 
 Project claim (provided by the author/user): **this is a 100% AI-built app**. That means AI assistance was used not only for refactoring, but also for initial scaffolding, UI, backend, tests, and coverage analysis.
 
-Evidence sources used to write this report:
-
-- The Copilot Chat context available in this session (conversation summary + tool outputs).
-- Repository artifacts (API project, React app, tests, migrations, seed logic, coverage outputs).
-
-Transcript limitation: I cannot automatically access your full historical Copilot/ChatGPT conversations unless you export/paste them into the workspace. When a prompt is not present in the available transcript, it is labeled as **example/reconstructed**.
-
 ## 1) How I worked with AI
 
 The AI-first development loop used for this project looked like this:
@@ -38,8 +31,7 @@ In practice, the human role was: define intent, review diffs, run commands, veri
 
 ### Models
 
-- GitHub Copilot Chat in VS Code: **GPT-5.2**
-- ChatGPT (separate from Copilot): used per project statement, but the exact model/version is **not recorded in this repo** (if you tell me the model, I can update this section).
+- GitHub Copilot Chat in VS Code: **Claude Sonnet 4.5**, **Claude Sonnet 4.6**
 
 ### MCP servers / external agents
 
@@ -66,28 +58,51 @@ Coverage:
 
 ## 3) Main prompts used
 
-### Prompts recorded in the available Copilot chat context
+- Create an empty .net application
+- Clean up the Program.cs file and add swagger configuration to the project
+- Create models: Transaction, TransactionType, Category. Create services and corresponding repositories. - Setup db connection
+- Reorganise interfaces so that they will be in their dedicated directories
+- Create an empty frontend app in ExpenseTracker folder on react
+- Create Transaction Categories, CategoryTypes controllers
+- Investigate why http://localhost:5000/api/TransactionTypes returns NotFound
+- Create a modern finance dashboard layout.
+    Sidebar on the left with navigation.
+    Main content area with:
+    Top statistics cards
+    Chart section
+    Transactions table
+    Use TailwindCSS for styling.
+    Clean minimal design, soft shadows, rounded corners
+- Remove hardcoded data and replace it with data from requests to the api
+- Fill the database with transaction history
+- Allow user to sort table of transactions and sort it by the date desc by default
+- Create a new transaction page with all transactions on the web and add a reference to it on the ViewAll button on Dashboard. Features to implement: 
+    Ability to add new transaction
+    Ability to paginate
+    Ability to filter by category and by amount (between two numbers)
+- Create a new page for managing Categories
+- Add an analytics page with more statistics with transactions. For example, expenses by category and etc
+- Create a setting page to allow configurate the main currency
+- Update Transaction table with Account Name related to transactions. Delete Summary Strip section. Add an ability to enter card number when credit card type is selected
+- Add a new TransactionType - Transfer, which allows you to make transfers between different accounts. - - Delete all transactions and create new ones: transfering, incomes and expenses. All transactions must be connected to accounts. Make it logical so that salary will come to credit card and that transfer money to other accounts
+- Update Transfer transaction type so that it contains an amount, accountFrom and accountTo Properties. - Delete Type property from AddTransaction popup. TransactionType must be set by selecting a corresponding tab
+- Update ui and backend so that categories will be split by income categories and expense categories.
+- Add an error message if a category with such name already exists
+- Implement edit and delete transactions on the Transactions page. Add edit and delete icons to the right columns of the table.
+- Reload transaction table on the Dashboard tab and all charts on the Analytics in case of changes on the Transactions page
+- Update create a transfer transaction so that if the currencies of bank accounts are different a user must see fields FromAmount and ToAmount.
+- If the transaction type is a transfer, display Category as Transfer on the table. If Currencies are different display both values in the Amount column
+- Implement updating and deleting bank accounts. If a user changes a balance, create a transaction with the description "Correction". If a user deletes a bank account, set the IsDeleted flag in the database, do not make a hard delete.
+- Allow users to see and restore deleted accounts by a toggle. Also, update a component so that all accounts will be placed in one row and add a possibility to slide accounts. Update the heading Bank Accounts to Accounts
+- Implement sign up and sign in components. Create an admin user with username and password: admin admin, accounts and transactions
+- Refactor categories so that any user has default categories and can't delete them. But a user can have his custom categories and manage them.
+- Balances still aren't adjusted after transactions. When a user adds, edits or deletes a transaction a bank account must be adjusted with a certain value. 
+- Allow user to change some account settings on the Settings page such as name, email, update password and etc
+- Make username non-editable. Also, check whether username is unique when a new user signs up
+- Change preferred currency selection on the Setting page so that it will be a user config. This setting must recalculate TotalBalance, TotalExpenses, TotalIncomes on the Dashboard and all the charts on the Analytics page using a selected currency. Use special tools and api to provide currency exchange
+- Add unit tests for backend with code coverage close to 100%. Exclude repositories from coverage
+- Refactor backend and frontend. Get rid of unused methods. Combine common logic into methods. Improve architecture. Then run tests again
 
-- “Refactor backend and frontend. Get rid of unused methods. Combine common logic into methods. Improve architecture. Then run tests again.”
-- “I get now Compiled with problems” → ESLint `CURRENCIES is not defined`
-- “Transfer transaction stopped updating account balances” (later corrected: transfers were OK)
-- “Transfers look good. But if we transfer between accounts with the same currency there's no currency symbol near amount”
-- “does anyone calls this endpoint?” (transaction type create)
-- “Find all endpoints which not colled by UI and delete them”
-- “Delete unused methods from backend”
-- “Check all models and delete ones that never used”
-- “check test coverage”
-
-### Example/reconstructed prompts (typical for a 100% AI-built project)
-
-These represent the kind of prompts normally used to generate the current repo structure (React CRA app, ASP.NET Core API, xUnit tests, EF Core migrations). They are included because you indicated **all of this was AI-created**, but the original prompts are not available in the current transcript.
-
-- “Create an ASP.NET Core Web API with EF Core (SQL Server), JWT auth, Swagger, and layered architecture (controllers/services/repositories).”
-- “Design entities for User, BankAccount, Transaction, Category, TransactionType; include transfers between accounts and multi-currency support.”
-- “Generate EF Core migrations and seed data (admin user, transaction types, categories, sample accounts/transactions).”
-- “Create a React app (Create React App) with pages for accounts, categories, transactions; use axios; add charts with recharts.”
-- “Write xUnit tests with Moq/FluentAssertions for controllers and services; use EFCore InMemory where appropriate.”
-- “Add code coverage collection and generate an HTML/text summary; explain why overall coverage may be low.”
 
 ## 4) What worked well / what did not
 
@@ -101,48 +116,7 @@ These represent the kind of prompts normally used to generate the current repo s
 
 ### Did not work well
 
-- **Over-aggressive deletion risk**: “unused” is context-dependent (UI vs tests vs future features). After removals, tests and API response semantics often needed updates.
+- **Lots of attemps to make UI work**: Models didn't understand my prompts about fixing UI Layouts, e.g. get rid of scrollbar in the list of bank accounts. Also it genertes lots of extra UI components.
 - **Hidden coupling**: UI rendering and API payload shapes can be tightly coupled; changes that compile can still break runtime behavior.
-- **Model/version traceability**: without saving prompts + model versions as artifacts, it becomes hard to produce an audit-quality “which model did what” history later.
+- **Hard to maintain**: It's hard to understand what causes issues when the code is fully generated 
 
-## 5) Coverage snapshot (as generated during this work)
-
-Coverage was collected via `dotnet test --collect:"XPlat Code Coverage"` and summarized via `reportgenerator`.
-
-- Overall (API assembly): **Line coverage ~13.6%**, **Branch coverage ~9.5%**, **Method coverage ~60.3%**.
-- Controllers and services were reported as **100%** in the summary, while repositories/migrations/startup code had low/zero coverage (common when tests focus on controllers/services and avoid DB/integration tests).
-
-## 6) “App history” signals captured from the repo
-
-Without git history or an exported chat transcript, the most reliable “history” available is the **EF Core migrations timeline** plus the current **seed logic**.
-
-### Schema evolution (from migration names)
-
-The migrations in `ExpenseTracker.Api/Migrations` suggest this feature progression:
-
-- **InitialCreate** → initial schema
-- **AddBankAccounts** → introduces bank accounts
-- **AddCardNumber** → adds card details to accounts
-- **AddTransferAccountLinks** → adds transfer relationships (from/to accounts)
-- **AddCategoryType** → categories classified by type
-- **AddTransferAmountTo** → adds “amount to” to support FX/asymmetric transfers
-- **MakeCategoryIdNullable** → relaxes transaction/category coupling
-- **SoftDeleteBankAccount** → supports soft deletion
-- **AddUsers** → introduces user accounts
-- **AddUserIdToBankAccount** → scopes accounts to users
-- **AddCategoryUserSystem** → distinguishes system vs user categories
-- **AddPreferredCurrency** → adds a user-level currency preference
-
-### Seed logic (from `ExpenseTracker.Api/Program.cs`)
-
-The app seeds:
-
-- An **admin** user
-- Core **transaction types**: Expense, Income, Transfer
-- **System categories** (including a Transfer category)
-- Example **bank accounts** and many sample transactions
-
-## 7) Recommendations for better AI traceability
-
-- Save “prompt logs” into the repo (even a simple `prompts.md`) with date + model (ChatGPT model, Copilot model) for future audits.
-- If you want higher overall line/branch coverage, add **integration tests** for repositories and API endpoints (a thin integration suite often boosts coverage dramatically).
