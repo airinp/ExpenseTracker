@@ -9,6 +9,7 @@ import TransactionsPage from './pages/TransactionsPage';
 import CategoriesPage from './pages/CategoriesPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import SettingsPage from './pages/SettingsPage';
+import TransactionPlansPage from './pages/TransactionPlansPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import { CurrencyProvider, useCurrency } from './context/CurrencyContext';
@@ -179,6 +180,7 @@ function AppShell() {
                   <Route path="/transactions" element={<TransactionsPage onDataChanged={loadInitialData} />} />
                   <Route path="/categories" element={<CategoriesPage />} />
                   <Route path="/analytics" element={<AnalyticsPage refreshKey={refreshKey} />} />
+                  <Route path="/plans" element={<TransactionPlansPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
                 </Routes>
               </div>

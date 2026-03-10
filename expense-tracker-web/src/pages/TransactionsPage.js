@@ -5,8 +5,42 @@ import {
 } from 'lucide-react';
 import { transactionService, categoryService, transactionTypeService, bankAccountService } from '../services/transactionService';
 import { formatInAccountCurrency, getCurrencySymbol } from '../utils/currency';
+import { TRANSACTION_TYPES } from '../utils/constants';
+import { getCategoryColor } from '../utils/categoryColors';
 
 const ITEMS_PER_PAGE = 10;
+
+/** Returns a fresh blank form object with today's date. */
+const getEmptyForm = () => ({
+  description: '',
+  amount: '',
+  amountTo: '',
+  transactionDate: new Date().toISOString().slice(0, 10),
+  categoryId: '',
+  bankAccountId: '',
+  accountFromId: '',
+  accountToId: '',
+  mode: 'expense',
+});
+
+const SortHeader = ({ column, label, align = 'left', sortColumn, sortDirection, onSort }) => {
+  const isActive = sortColumn === column;
+  return (
+    <th
+      onClick={() => onSort(column)}
+      className={`px-6 py-3 text-${align} text-sm font-semibold text-gray-600 cursor-pointer hover:bg-gray-100 transition-colors select-none`}
+    >
+      <div className={`flex items-center ${align === 'right' ? 'justify-end' : ''} gap-1`}>
+        <span>{label}</span>
+        {isActive
+          ? sortDirection === 'asc'
+            ? <ArrowUp size={14} className="text-blue-500" />
+            : <ArrowDown size={14} className="text-blue-500" />
+          : <span className="w-3.5 h-3.5" />}
+      </div>
+    </th>
+  );
+};
 
 const TransactionsPage = ({ onDataChanged }) => {
 
@@ -35,17 +69,7 @@ const TransactionsPage = ({ onDataChanged }) => {
 
   // Modal
   const [showModal, setShowModal] = useState(false);
-  const [formData, setFormData] = useState({
-    description: '',
-    amount: '',
-    amountTo: '',
-    transactionDate: new Date().toISOString().slice(0, 10),
-    categoryId: '',
-    bankAccountId: '',
-    accountFromId: '',
-    accountToId: '',
-    mode: 'expense',
-  });
+  const [formData, setFormData] = useState(getEmptyForm());
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
 
@@ -184,23 +208,13 @@ const TransactionsPage = ({ onDataChanged }) => {
 
   const openAdd = () => {
     setEditingTransaction(null);
-    setFormData({
-      description: '',
-      amount: '',
-      amountTo: '',
-      transactionDate: new Date().toISOString().slice(0, 10),
-      categoryId: '',
-      bankAccountId: '',
-      accountFromId: '',
-      accountToId: '',
-      mode: 'expense',
-    });
+    setFormData(getEmptyForm());
     setFormError(null);
     setShowModal(true);
   };
 
   const openEdit = (tx) => {
-    const isTransfer = tx.transactionType?.name === 'Transfer';
+    const isTransfer = tx.transactionType?.name === TRANSACTION_TYPES.TRANSFER;
     const isIncome   = !isTransfer && tx.amount > 0;
     setEditingTransaction(tx);
     setFormData({
@@ -249,9 +263,9 @@ const TransactionsPage = ({ onDataChanged }) => {
       const raw = parseFloat(formData.amount);
 
       // Auto-resolve transaction type from the selected mode
-      const expenseType  = transactionTypes.find(t => t.name === 'Expense');
-      const incomeType   = transactionTypes.find(t => t.name === 'Income');
-      const transferType = transactionTypes.find(t => t.name === 'Transfer');
+      const expenseType  = transactionTypes.find(t => t.name === TRANSACTION_TYPES.EXPENSE);
+      const incomeType   = transactionTypes.find(t => t.name === TRANSACTION_TYPES.INCOME);
+      const transferType = transactionTypes.find(t => t.name === TRANSACTION_TYPES.TRANSFER);
       const autoTypeId   = formData.mode === 'transfer' ? transferType?.id
                          : formData.mode === 'income'   ? incomeType?.id
                          : expenseType?.id;
@@ -306,17 +320,7 @@ const TransactionsPage = ({ onDataChanged }) => {
 
       setShowModal(false);
       setEditingTransaction(null);
-      setFormData({
-        description: '',
-        amount: '',
-        amountTo: '',
-        transactionDate: new Date().toISOString().slice(0, 10),
-        categoryId: '',
-        bankAccountId: '',
-        accountFromId: '',
-        accountToId: '',
-        mode: 'expense',
-      });
+      setFormData(getEmptyForm());
       await loadData();
       onDataChanged?.();
     } catch (err) {
@@ -331,41 +335,6 @@ const TransactionsPage = ({ onDataChanged }) => {
     try {
       return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
     } catch { return d; }
-  };
-
-  const getCategoryColor = (name) => {
-    const colors = {
-      Groceries: 'bg-orange-100 text-orange-800',
-      Dining: 'bg-pink-100 text-pink-800',
-      Transportation: 'bg-purple-100 text-purple-800',
-      Utilities: 'bg-blue-100 text-blue-800',
-      Entertainment: 'bg-red-100 text-red-800',
-      Healthcare: 'bg-yellow-100 text-yellow-800',
-      Salary: 'bg-green-100 text-green-800',
-      Freelance: 'bg-teal-100 text-teal-800',
-      Shopping: 'bg-indigo-100 text-indigo-800',
-      Fitness: 'bg-cyan-100 text-cyan-800',
-    };
-    return colors[name] || 'bg-gray-100 text-gray-800';
-  };
-
-  const SortHeader = ({ column, label, align = 'left' }) => {
-    const isActive = sortColumn === column;
-    return (
-      <th
-        onClick={() => handleSort(column)}
-        className={`px-6 py-3 text-${align} text-sm font-semibold text-gray-600 cursor-pointer hover:bg-gray-100 transition-colors select-none`}
-      >
-        <div className={`flex items-center ${align === 'right' ? 'justify-end' : ''} gap-1`}>
-          <span>{label}</span>
-          {isActive
-            ? sortDirection === 'asc'
-              ? <ArrowUp size={14} className="text-blue-500" />
-              : <ArrowDown size={14} className="text-blue-500" />
-            : <span className="w-3.5 h-3.5" />}
-        </div>
-      </th>
-    );
   };
 
   return (
@@ -518,26 +487,27 @@ const TransactionsPage = ({ onDataChanged }) => {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-gray-100 bg-gray-50">
-                      <SortHeader column="description" label="Description" />
-                      <SortHeader column="category" label="Category" />
+                      <SortHeader column="description" label="Description" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
+                      <SortHeader column="category" label="Category" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
                       <th className="px-6 py-3 text-left text-sm font-semibold text-gray-600">Account</th>
-                      <SortHeader column="date" label="Date" />
-                      <SortHeader column="amount" label="Amount" align="right" />
+                      <SortHeader column="date" label="Date" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
+                      <SortHeader column="amount" label="Amount" align="right" sortColumn={sortColumn} sortDirection={sortDirection} onSort={handleSort} />
                       <th className="px-4 py-3 text-right text-sm font-semibold text-gray-600">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {paginatedTransactions.map(tx => {
-                      const isIncome = tx.amount > 0;
+                      const isIncome   = tx.amount > 0;
+                      const isTransfer = tx.transactionType?.name === TRANSACTION_TYPES.TRANSFER;
                       return (
                         <tr key={tx.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-3">
                           <div className={`p-2 rounded-lg ${
-                              tx.transactionType?.name === 'Transfer' ? 'bg-purple-100' :
+                              isTransfer ? 'bg-purple-100' :
                               isIncome ? 'bg-green-100' : 'bg-red-100'
                             }`}>
-                              {tx.transactionType?.name === 'Transfer'
+                              {isTransfer
                                 ? <ArrowLeftRight className="text-purple-600" size={18} />
                                 : isIncome
                                   ? <ArrowDownLeft className="text-green-600" size={18} />
@@ -547,7 +517,7 @@ const TransactionsPage = ({ onDataChanged }) => {
                             </div>
                           </td>
                           <td className="px-6 py-4">
-                            {tx.transactionType?.name === 'Transfer' ? (
+                            {isTransfer ? (
                               <span className="px-3 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
                                 Transfer
                               </span>
@@ -558,7 +528,7 @@ const TransactionsPage = ({ onDataChanged }) => {
                             )}
                           </td>
                           <td className="px-6 py-4">
-                            {tx.transactionType?.name === 'Transfer' && tx.accountFrom && tx.accountTo ? (
+                            {isTransfer && tx.accountFrom && tx.accountTo ? (
                               <span className="inline-flex items-center gap-1 flex-wrap">
                                 <span
                                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium text-white"
@@ -590,7 +560,7 @@ const TransactionsPage = ({ onDataChanged }) => {
                           </td>
                           <td className="px-6 py-4 text-sm text-gray-600">{formatDate(tx.transactionDate)}</td>
                           <td className="px-6 py-4 text-right">
-                            {tx.transactionType?.name === 'Transfer' ? (
+                            {isTransfer ? (
                               tx.amountTo != null ? (
                                 <span className="font-semibold text-sm text-purple-600">
                                   <span>{getCurrencySymbol(tx.accountFrom?.currency)}</span>
@@ -890,7 +860,7 @@ const TransactionsPage = ({ onDataChanged }) => {
               <div className="flex gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => { setShowModal(false); setFormError(null); setFormData({ description: '', amount: '', transactionDate: new Date().toISOString().slice(0, 10), categoryId: '', bankAccountId: '', accountFromId: '', accountToId: '', mode: 'expense' }); }}
+                  onClick={() => { setShowModal(false); setFormError(null); setFormData(getEmptyForm()); }}
                   className="flex-1 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors"
                 >
                   Cancel

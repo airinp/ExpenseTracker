@@ -71,7 +71,7 @@ public class BankAccountsController : ApiControllerBase
             {
                 var types    = await _transactionTypeService.GetAllAsync();
                 var diff     = newBalance - oldBalance;
-                var typeName = diff > 0 ? "Income" : "Expense";
+                var typeName = diff > 0 ? TransactionTypeNames.Income : TransactionTypeNames.Expense;
                 var transactionType = types.FirstOrDefault(t => t.Name == typeName)
                                    ?? types.FirstOrDefault();
 
@@ -95,6 +95,12 @@ public class BankAccountsController : ApiControllerBase
     public Task<ActionResult<ApiResponse<bool>>> Delete(int id)
         => ExecuteAsync<ApiResponse<bool>>(async () =>
         {
+            var userId = GetCurrentUserId();
+            var account = await _service.GetByIdAsync(id);
+            
+            if (account == null || account.UserId != userId)
+                return NotFound(ApiResponse<bool>.FailureResponse("Bank account not found"));
+            
             var result = await _service.DeleteAsync(id);
             if (!result)
                 return NotFound(ApiResponse<bool>.FailureResponse("Bank account not found"));
@@ -115,6 +121,12 @@ public class BankAccountsController : ApiControllerBase
     public Task<ActionResult<ApiResponse<bool>>> Restore(int id)
         => ExecuteAsync<ApiResponse<bool>>(async () =>
         {
+            var userId = GetCurrentUserId();
+            var account = await _service.GetByIdAsync(id);
+            
+            if (account == null || account.UserId != userId)
+                return NotFound(ApiResponse<bool>.FailureResponse("Bank account not found or not deleted"));
+            
             var result = await _service.RestoreAsync(id);
             if (!result)
                 return NotFound(ApiResponse<bool>.FailureResponse("Bank account not found or not deleted"));

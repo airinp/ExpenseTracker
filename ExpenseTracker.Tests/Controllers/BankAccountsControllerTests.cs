@@ -175,6 +175,9 @@ public class BankAccountsControllerTests
     [Fact]
     public async Task Delete_Existing_Returns200()
     {
+        var account = MakeAccount();
+        account.UserId = 1;
+        _svc.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(account);
         _svc.Setup(s => s.DeleteAsync(1)).ReturnsAsync(true);
 
         var result = await _sut.Delete(1);
@@ -195,6 +198,9 @@ public class BankAccountsControllerTests
     [Fact]
     public async Task Delete_Throws_Returns500()
     {
+        var account = MakeAccount();
+        account.UserId = 1;
+        _svc.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(account);
         _svc.Setup(s => s.DeleteAsync(1)).ThrowsAsync(new Exception());
 
         var result = await _sut.Delete(1);
@@ -229,6 +235,9 @@ public class BankAccountsControllerTests
     [Fact]
     public async Task Restore_Existing_Returns200()
     {
+        var account = MakeAccount();
+        account.UserId = 1;
+        _svc.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(account);
         _svc.Setup(s => s.RestoreAsync(1)).ReturnsAsync(true);
 
         var result = await _sut.Restore(1);
@@ -249,6 +258,9 @@ public class BankAccountsControllerTests
     [Fact]
     public async Task Restore_Throws_Returns500()
     {
+        var account = MakeAccount();
+        account.UserId = 1;
+        _svc.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(account);
         _svc.Setup(s => s.RestoreAsync(1)).ThrowsAsync(new Exception());
 
         var result = await _sut.Restore(1);

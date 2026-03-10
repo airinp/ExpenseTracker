@@ -28,6 +28,9 @@ public class TransactionsControllerTests
     private static Transaction MakeTransfer(int id = 5) =>
         new() { Id = id, Description = "Transfer", Amount = 100m, TransactionTypeId = 3,
                 AccountFromId = 1, AccountToId = 2, AmountTo = 85m };
+    
+    private BankAccount MakeAccount(int id, int userId = 1) =>
+        new() { Id = id, Name = "Test Account", Type = "Checking", Balance = 1000m, UserId = userId };
 
     // ── GetAll ────────────────────────────────────────────────────────────
 
@@ -56,6 +59,7 @@ public class TransactionsControllerTests
     [Fact]
     public async Task Create_WithBankAccount_AdjustsBalanceAndReturns201()
     {
+        _accSvc.Setup(s => s.GetByIdAsync(10)).ReturnsAsync(MakeAccount(10, userId: 1));
         _txSvc.Setup(s => s.CreateAsync(It.IsAny<Transaction>())).ReturnsAsync(MakeTx());
         _accSvc.Setup(s => s.AdjustBalanceAsync(10, -5m)).Returns(Task.CompletedTask);
 
@@ -106,6 +110,7 @@ public class TransactionsControllerTests
     {
         var existing = MakeTx(); // BankAccountId=10, Amount=-5
         _txSvc.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(existing);
+        _accSvc.Setup(s => s.GetAllByUserAsync(1, true)).ReturnsAsync(new List<BankAccount> { MakeAccount(10) });
         _txSvc.Setup(s => s.UpdateAsync(It.IsAny<Transaction>())).ReturnsAsync(existing);
         _accSvc.Setup(s => s.AdjustBalanceAsync(It.IsAny<int>(), It.IsAny<decimal>())).Returns(Task.CompletedTask);
 
@@ -128,6 +133,7 @@ public class TransactionsControllerTests
     {
         var existing = MakeTransfer(); // From=1, To=2, Amount=100, AmountTo=85
         _txSvc.Setup(s => s.GetByIdAsync(5)).ReturnsAsync(existing);
+        _accSvc.Setup(s => s.GetAllByUserAsync(1, true)).ReturnsAsync(new List<BankAccount> { MakeAccount(1), MakeAccount(2) });
         _txSvc.Setup(s => s.UpdateAsync(It.IsAny<Transaction>())).ReturnsAsync(existing);
         _accSvc.Setup(s => s.AdjustBalanceAsync(It.IsAny<int>(), It.IsAny<decimal>())).Returns(Task.CompletedTask);
 
@@ -170,6 +176,7 @@ public class TransactionsControllerTests
     {
         var existing = MakeTx(); // BankAccountId=10, Amount=-5
         _txSvc.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(existing);
+        _accSvc.Setup(s => s.GetAllByUserAsync(1, true)).ReturnsAsync(new List<BankAccount> { MakeAccount(10) });
         _txSvc.Setup(s => s.DeleteAsync(1)).ReturnsAsync(true);
         _accSvc.Setup(s => s.AdjustBalanceAsync(10, 5m)).Returns(Task.CompletedTask);
 
@@ -184,6 +191,7 @@ public class TransactionsControllerTests
     {
         var existing = MakeTransfer(); // From=1, To=2, Amount=100, AmountTo=85
         _txSvc.Setup(s => s.GetByIdAsync(5)).ReturnsAsync(existing);
+        _accSvc.Setup(s => s.GetAllByUserAsync(1, true)).ReturnsAsync(new List<BankAccount> { MakeAccount(1), MakeAccount(2) });
         _txSvc.Setup(s => s.DeleteAsync(5)).ReturnsAsync(true);
         _accSvc.Setup(s => s.AdjustBalanceAsync(It.IsAny<int>(), It.IsAny<decimal>())).Returns(Task.CompletedTask);
 
@@ -220,6 +228,8 @@ public class TransactionsControllerTests
     [Fact]
     public async Task CreateTransfer_Returns201AndAdjustsBothAccounts()
     {
+        _accSvc.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(MakeAccount(1, userId: 1));
+        _accSvc.Setup(s => s.GetByIdAsync(2)).ReturnsAsync(MakeAccount(2, userId: 1));
         _txSvc.Setup(s => s.CreateAsync(It.IsAny<Transaction>())).ReturnsAsync(MakeTransfer());
         _accSvc.Setup(s => s.AdjustBalanceAsync(It.IsAny<int>(), It.IsAny<decimal>())).Returns(Task.CompletedTask);
 
@@ -240,6 +250,8 @@ public class TransactionsControllerTests
     [Fact]
     public async Task CreateTransfer_NoAmountTo_UsesSameAmount()
     {
+        _accSvc.Setup(s => s.GetByIdAsync(1)).ReturnsAsync(MakeAccount(1, userId: 1));
+        _accSvc.Setup(s => s.GetByIdAsync(2)).ReturnsAsync(MakeAccount(2, userId: 1));
         _txSvc.Setup(s => s.CreateAsync(It.IsAny<Transaction>())).ReturnsAsync(MakeTransfer());
         _accSvc.Setup(s => s.AdjustBalanceAsync(It.IsAny<int>(), It.IsAny<decimal>())).Returns(Task.CompletedTask);
 
@@ -259,6 +271,7 @@ public class TransactionsControllerTests
     [Fact]
     public async Task CreateTransfer_Throws_Returns500()
     {
+        _accSvc.Setup(s => s.GetByIdAsync(It.IsAny<int>())).ReturnsAsync(MakeAccount(1, userId: 1));
         _txSvc.Setup(s => s.CreateAsync(It.IsAny<Transaction>())).ThrowsAsync(new Exception());
 
         var result = await _sut.CreateTransfer(new TransferDto { AccountFromId = 1, AccountToId = 2 });

@@ -27,3 +27,11 @@ export const bankAccountService = {
   delete: (id) => apiClient.delete(`/api/bank-accounts/${id}`),
   restore: (id) => apiClient.post(`/api/bank-accounts/${id}/restore`),
 };
+
+export const transactionPlanService = {
+  getAll: (yearMonth) => apiClient.get('/api/transaction-plans', { params: yearMonth ? { yearMonth } : {} }),
+  getById: (id) => apiClient.get(`/api/transaction-plans/${id}`),
+  create: (data) => apiClient.post('/api/transaction-plans', data),
+  update: (id, data) => apiClient.put(`/api/transaction-plans/${id}`, data),
+  delete: (id) => apiClient.delete(`/api/transaction-plans/${id}`),
+};

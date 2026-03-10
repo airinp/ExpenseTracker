@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<TransactionType> TransactionTypes { get; set; }
     public DbSet<BankAccount> BankAccounts { get; set; }
     public DbSet<User> Users { get; set; }
+    public DbSet<TransactionPlan> TransactionPlans { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -80,5 +81,17 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Email)
             .IsUnique();
+
+        // Configure TransactionPlan
+        modelBuilder.Entity<TransactionPlan>()
+            .Property(p => p.Amount)
+            .HasPrecision(18, 2);
+
+        modelBuilder.Entity<TransactionPlan>()
+            .HasOne(p => p.Category)
+            .WithMany()
+            .HasForeignKey(p => p.CategoryId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

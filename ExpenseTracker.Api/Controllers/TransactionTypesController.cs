@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ExpenseTracker.Api.Models.Common;
 using ExpenseTracker.Api.Services.Interfaces;
 
 namespace ExpenseTracker.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/transaction-types")]
 public class TransactionTypesController : ApiControllerBase

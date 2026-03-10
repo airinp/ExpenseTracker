@@ -4,10 +4,9 @@
     <DataCollectors>
       <DataCollector friendlyName="XPlat code coverage">
         <Configuration>
-          <!-- Exclude auto-generated Migrations and Repositories -->
+          <!-- Exclude auto-generated Migrations only; Repositories now have tests -->
           <ExcludeByFile>
-            **/Migrations/**/*.cs,
-            **/Repositories/**/*.cs
+            **/Migrations/**/*.cs
           </ExcludeByFile>
           <ExcludeByAttribute>GeneratedCodeAttribute,CompilerGeneratedAttribute,ExcludeFromCodeCoverageAttribute</ExcludeByAttribute>
           <SingleHit>false</SingleHit>

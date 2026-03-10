@@ -11,6 +11,7 @@ import {
   X,
   Home,
   PieChart,
+  Target,
 } from 'lucide-react';
 
 const Sidebar = () => {
@@ -29,7 +30,8 @@ const Sidebar = () => {
     { icon: Wallet, label: 'Transactions', href: '/transactions' },
     { icon: PieChart, label: 'Categories', href: '/categories' },
     { icon: TrendingUp, label: 'Analytics', href: '/analytics' },
-    { icon: Settings, label: 'Settings', href: '/settings' },
+    { icon: Target,    label: 'Plans',     href: '/plans' },
+    { icon: Settings,  label: 'Settings',  href: '/settings' },
   ];
 
   return (

@@ -35,6 +35,16 @@ public class TransactionsController : ApiControllerBase
     public Task<ActionResult<ApiResponse<object>>> Create([FromBody] CreateTransactionDto createDto)
         => ExecuteAsync<ApiResponse<object>>(async () =>
         {
+            var userId = GetCurrentUserId();
+            
+            // Verify bank account ownership if provided
+            if (createDto.BankAccountId.HasValue)
+            {
+                var account = await _accountService.GetByIdAsync(createDto.BankAccountId.Value);
+                if (account == null || account.UserId != userId)
+                    return NotFound(ApiResponse<object>.FailureResponse("Bank account not found"));
+            }
+            
             var transaction = new Transaction
             {
                 Description       = createDto.Description,
@@ -56,9 +66,25 @@ public class TransactionsController : ApiControllerBase
     public Task<ActionResult<ApiResponse<object>>> Update(int id, [FromBody] UpdateTransactionDto updateDto)
         => ExecuteAsync<ApiResponse<object>>(async () =>
         {
+            var userId = GetCurrentUserId();
             var existing = await _service.GetByIdAsync(id);
+            
             if (existing == null)
                 return NotFound(ApiResponse<object>.FailureResponse("Transaction not found"));
+            
+            var userAccountIds = (await _accountService.GetAllByUserAsync(userId, includeDeleted: true))
+                .Select(a => a.Id).ToHashSet();
+
+            if (!UserOwnsTransaction(existing, userAccountIds))
+                return NotFound(ApiResponse<object>.FailureResponse("Transaction not found"));
+
+            // Verify ownership of new accounts if being updated
+            if (updateDto.BankAccountId.HasValue && !userAccountIds.Contains(updateDto.BankAccountId.Value))
+                return NotFound(ApiResponse<object>.FailureResponse("Bank account not found"));
+            if (updateDto.AccountFromId.HasValue && !userAccountIds.Contains(updateDto.AccountFromId.Value))
+                return NotFound(ApiResponse<object>.FailureResponse("Source account not found"));
+            if (updateDto.AccountToId.HasValue && !userAccountIds.Contains(updateDto.AccountToId.Value))
+                return NotFound(ApiResponse<object>.FailureResponse("Destination account not found"));
 
             // Reverse old balance effect
             if (existing.AccountFromId.HasValue)
@@ -103,8 +129,16 @@ public class TransactionsController : ApiControllerBase
     public Task<ActionResult<ApiResponse<bool>>> Delete(int id)
         => ExecuteAsync<ApiResponse<bool>>(async () =>
         {
+            var userId = GetCurrentUserId();
             var existing = await _service.GetByIdAsync(id);
+            
             if (existing == null)
+                return NotFound(ApiResponse<bool>.FailureResponse("Transaction not found"));
+            
+            var userAccountIds = (await _accountService.GetAllByUserAsync(userId, includeDeleted: true))
+                .Select(a => a.Id).ToHashSet();
+
+            if (!UserOwnsTransaction(existing, userAccountIds))
                 return NotFound(ApiResponse<bool>.FailureResponse("Transaction not found"));
 
             // Reverse balance effect before deleting
@@ -127,6 +161,18 @@ public class TransactionsController : ApiControllerBase
     public Task<ActionResult<ApiResponse<object>>> CreateTransfer([FromBody] TransferDto dto)
         => ExecuteAsync<ApiResponse<object>>(async () =>
         {
+            var userId = GetCurrentUserId();
+            
+            // Verify both accounts belong to the user
+            var accountFrom = await _accountService.GetByIdAsync(dto.AccountFromId);
+            var accountTo = await _accountService.GetByIdAsync(dto.AccountToId);
+            
+            if (accountFrom == null || accountFrom.UserId != userId)
+                return NotFound(ApiResponse<object>.FailureResponse("Source account not found"));
+            
+            if (accountTo == null || accountTo.UserId != userId)
+                return NotFound(ApiResponse<object>.FailureResponse("Destination account not found"));
+            
             var amountFrom = Math.Abs(dto.Amount);
             var amountTo   = dto.AmountTo ?? amountFrom;
 
@@ -150,4 +196,9 @@ public class TransactionsController : ApiControllerBase
 
             return Ok(ApiResponse<object>.SuccessResponse(result, "Transfer created successfully"));
         });
+
+    private static bool UserOwnsTransaction(Transaction existing, HashSet<int> userAccountIds)
+        => (existing.BankAccountId.HasValue && userAccountIds.Contains(existing.BankAccountId.Value))
+        || (existing.AccountFromId.HasValue && userAccountIds.Contains(existing.AccountFromId.Value))
+        || (existing.AccountToId.HasValue   && userAccountIds.Contains(existing.AccountToId.Value));
 }

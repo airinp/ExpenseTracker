@@ -1,0 +1,11 @@
+/* TransactionPlansPage — custom overrides (Tailwind handles most styles) */
+
+.transaction-plans-progress {
+  transition: width 0.3s ease;
+}
+
+@media (max-width: 640px) {
+  .transaction-plans-summary {
+    grid-template-columns: 1fr;
+  }
+}

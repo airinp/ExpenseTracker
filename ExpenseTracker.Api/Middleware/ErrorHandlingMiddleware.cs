@@ -26,15 +26,19 @@ public class ErrorHandlingMiddleware
         }
     }
 
-    private static Task HandleExceptionAsync(HttpContext context, Exception exception)
+    private Task HandleExceptionAsync(HttpContext context, Exception exception)
     {
         context.Response.ContentType = "application/json";
         context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
 
+        var isDevelopment = context.RequestServices
+            .GetRequiredService<IWebHostEnvironment>()
+            .IsDevelopment();
+
         return context.Response.WriteAsJsonAsync(new
         {
             error = "An internal server error occurred",
-            message = exception.Message
+            message = isDevelopment ? exception.Message : "An error occurred while processing your request"
         });
     }
 }
